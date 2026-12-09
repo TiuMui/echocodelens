@@ -11,7 +11,7 @@
 - *Раздел дополняется...*
 
 ## Технологический стек
-- **Язык:** Python (Standard Library only)
+- **Язык:** Python 3.14 (Standard Library only)
 - **Интерфейс:** CLI (Command Line Interface)
 - **LLM:** работает с Ollama
 
