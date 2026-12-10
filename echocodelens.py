@@ -18,11 +18,15 @@ import sys
 from typing import List
 from urllib import request
 
+CURRENT_PLATFORM = sys.platform
 
 ROLE_REVIEWER = 'role_reviewer'
 ROLE_PROGRAMMER = 'role_programmer'
+
 OLLAMA_BASE_URL = 'http://localhost:11434/api'
 OLLAMA_TAGS_URL = f'{OLLAMA_BASE_URL}/tags'
+NO_OLLAMA = """ОШИБКА: Команда 'ollama' не найдена.
+Убедитесь, что Ollama установлена."""
 
 
 # ----- БЛОК РАБОТЫ С OLLAMA -----
@@ -50,6 +54,28 @@ def start_ollama_server() -> None:
     Ничего не возвращает.
     """
 
+    out_null = subprocess.DEVNULL
+
+    try:
+        if CURRENT_PLATFORM == 'win32':
+            subprocess.Popen(
+                ['ollama', 'serve'],
+                stdout=out_null,
+                stderr=out_null,
+                creationflags=subprocess.CREATE_NO_WINDOW
+            )
+        else:
+            subprocess.Popen(
+                ['ollama', 'serve'],
+                stdout=out_null,
+                stderr=out_null,
+                start_new_session=True
+            )
+    except FileNotFoundError:
+        print(NO_OLLAMA)
+    except Exception as error:
+        print(f'ОШИБКА: {error}')
+
 
 def fetch_available_models() -> list[str]:
 
@@ -58,6 +84,15 @@ def fetch_available_models() -> list[str]:
     Выполняет запрос к API Ollama, получает ответ, парсит JSON.
     Возвращает: список имен моделей.
     """
+
+    try:
+        with request.urlopen(OLLAMA_TAGS_URL, timeout=5) as response:
+            data = json.loads(response.read().decode('utf-8'))
+            models = [m['name'] for m in data.get('models', [])]
+            return models
+    except Exception as error:
+        print(f"Ошибка при получении списка моделей: {error}")
+        return []
 
 
 def generate_analysis(model: str, system_prompt: str, content: str) -> str:
