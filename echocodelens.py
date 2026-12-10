@@ -15,10 +15,11 @@
 import json
 import subprocess
 import sys
-from typing import List
+import time
 from urllib import request
 
 CURRENT_PLATFORM = sys.platform
+PAUSE = 3
 
 ROLE_REVIEWER = 'role_reviewer'
 ROLE_PROGRAMMER = 'role_programmer'
@@ -27,6 +28,8 @@ OLLAMA_BASE_URL = 'http://localhost:11434/api'
 OLLAMA_TAGS_URL = f'{OLLAMA_BASE_URL}/tags'
 NO_OLLAMA = """ОШИБКА: Команда 'ollama' не найдена.
 Убедитесь, что Ollama установлена."""
+NO_LLM = """Список языковых моделей пуст.
+Установите хотя бы одну через Ollama.'"""
 
 
 # ----- БЛОК РАБОТЫ С OLLAMA -----
@@ -209,6 +212,26 @@ def run_analysis_pipeline() -> None:
 
     Дополнительно: вывод промежуточных сообщений пользователю.
     """
+
+    print('Проверка статуса сервера Ollama...')
+    if not check_ollama_server():
+        print('Сервер Ollama не запущен. Запуск в фоновом режиме...')
+        start_ollama_server()
+        time.sleep(PAUSE)
+
+    if check_ollama_server():
+        print('Сервер Ollama активен.')
+    else:
+        print('Сервер Ollama не может быть запущен.')
+        sys.exit()
+
+    print('Загрузка списка языковых моделей...')
+    models = fetch_available_models()
+    if models:
+        print(*models, sep='\n')
+    else:
+        print(NO_LLM)
+        sys.exit()
 
 
 if __name__ == '__main__':
