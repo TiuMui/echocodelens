@@ -12,10 +12,24 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import json
+import subprocess
+import sys
+import time
+from urllib import request
+
+CURRENT_PLATFORM = sys.platform
+PAUSE = 3
 
 ROLE_REVIEWER = 'role_reviewer'
 ROLE_PROGRAMMER = 'role_programmer'
-OLLAMA_URL = 'http://localhost:11434/api'
+
+OLLAMA_BASE_URL = 'http://localhost:11434/api'
+OLLAMA_TAGS_URL = f'{OLLAMA_BASE_URL}/tags'
+NO_OLLAMA = """ОШИБКА: Команда 'ollama' не найдена.
+Убедитесь, что Ollama установлена."""
+NO_LLM = """Список языковых моделей пуст.
+Установите хотя бы одну через Ollama.'"""
 
 
 # ----- БЛОК РАБОТЫ С OLLAMA -----
@@ -28,6 +42,12 @@ def check_ollama_server() -> bool:
     Возвращает: True или False.
     """
 
+    try:
+        with request.urlopen(OLLAMA_TAGS_URL, timeout=5) as response:
+            return response.status == 200
+    except Exception:
+        return False
+
 
 def start_ollama_server() -> None:
 
@@ -37,6 +57,28 @@ def start_ollama_server() -> None:
     Ничего не возвращает.
     """
 
+    out_null = subprocess.DEVNULL
+
+    try:
+        if CURRENT_PLATFORM == 'win32':
+            subprocess.Popen(
+                ['ollama', 'serve'],
+                stdout=out_null,
+                stderr=out_null,
+                creationflags=subprocess.CREATE_NO_WINDOW
+            )
+        else:
+            subprocess.Popen(
+                ['ollama', 'serve'],
+                stdout=out_null,
+                stderr=out_null,
+                start_new_session=True
+            )
+    except FileNotFoundError:
+        print(NO_OLLAMA)
+    except Exception as error:
+        print(f'ОШИБКА: {error}')
+
 
 def fetch_available_models() -> list[str]:
 
@@ -45,6 +87,15 @@ def fetch_available_models() -> list[str]:
     Выполняет запрос к API Ollama, получает ответ, парсит JSON.
     Возвращает: список имен моделей.
     """
+
+    try:
+        with request.urlopen(OLLAMA_TAGS_URL, timeout=5) as response:
+            data = json.loads(response.read().decode('utf-8'))
+            models = [m['name'] for m in data.get('models', [])]
+            return models
+    except Exception as error:
+        print(f"Ошибка при получении списка моделей: {error}")
+        return []
 
 
 def generate_analysis(model: str, system_prompt: str, content: str) -> str:
@@ -161,6 +212,26 @@ def run_analysis_pipeline() -> None:
 
     Дополнительно: вывод промежуточных сообщений пользователю.
     """
+
+    print('Проверка статуса сервера Ollama...')
+    if not check_ollama_server():
+        print('Сервер Ollama не запущен. Запуск в фоновом режиме...')
+        start_ollama_server()
+        time.sleep(PAUSE)
+
+    if check_ollama_server():
+        print('Сервер Ollama активен.')
+    else:
+        print('Сервер Ollama не может быть запущен.')
+        sys.exit()
+
+    print('Загрузка списка языковых моделей...')
+    models = fetch_available_models()
+    if models:
+        print(*models, sep='\n')
+    else:
+        print(NO_LLM)
+        sys.exit()
 
 
 if __name__ == '__main__':
