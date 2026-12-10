@@ -12,10 +12,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import json
+import subprocess
+import sys
+from typing import List
+from urllib import request
+
 
 ROLE_REVIEWER = 'role_reviewer'
 ROLE_PROGRAMMER = 'role_programmer'
-OLLAMA_URL = 'http://localhost:11434/api'
+OLLAMA_BASE_URL = 'http://localhost:11434/api'
+OLLAMA_TAGS_URL = f'{OLLAMA_BASE_URL}/tags'
 
 
 # ----- БЛОК РАБОТЫ С OLLAMA -----
@@ -27,6 +34,12 @@ def check_ollama_server() -> bool:
     Через запрос к API Ollama.
     Возвращает: True или False.
     """
+
+    try:
+        with request.urlopen(OLLAMA_TAGS_URL, timeout=5) as response:
+            return response.status == 200
+    except Exception:
+        return False
 
 
 def start_ollama_server() -> None:
