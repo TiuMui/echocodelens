@@ -21,8 +21,10 @@ from urllib import request
 CURRENT_PLATFORM = sys.platform
 PAUSE = 3
 
-ROLE_REVIEWER = 'role_reviewer'
-ROLE_PROGRAMMER = 'role_programmer'
+ROLES = {
+    'Ревьюер': 'System prompt for reviewer',
+    'Программист': 'System prompt for programmer',
+}
 
 OLLAMA_BASE_URL = 'http://localhost:11434/api'
 OLLAMA_TAGS_URL = f'{OLLAMA_BASE_URL}/tags'
@@ -174,15 +176,6 @@ def save_analysis_to_file(path: str, analysis: str) -> str:
 
 # ----- БЛОК ИНТЕРФЕЙСА (CLI) -----
 
-def select_model_from_user(models: list[str]) -> str:
-
-    """Выводит список моделей пользователю и фиксирует его выбор.
-
-    Принимает:
-        models: список доступных моделей.
-    Возвращает: имя выбранной пользователем модели.
-    """
-
 
 def get_user_choice(options: list[str], question: str) -> str:
 
@@ -194,6 +187,24 @@ def get_user_choice(options: list[str], question: str) -> str:
         question: текст вопроса для пользователя.
     Возвращает: выбранный пользователем вариант.
     """
+    options_indices = [str(i) for i in range(1, len(options) + 1)]
+
+    print(f'\n{question}')
+    for number, option in enumerate(options, 1):
+        print(f'{number} - {option}')
+
+    while True:
+        user_choice = input('\nВведите номер варианта > ').strip()
+
+        try:
+            if user_choice not in options_indices:
+                raise Exception('нет такого варианта.')
+
+            choice_index = int(user_choice) - 1
+            return options[choice_index]
+
+        except Exception as error:
+            print(f'Неверный ввод: {error}')
 
 
 # ----- БЛОК ОСНОВНОГО ЦИКЛА -----
@@ -227,11 +238,18 @@ def run_analysis_pipeline() -> None:
 
     print('Загрузка списка языковых моделей...')
     models = fetch_available_models()
-    if models:
-        print(*models, sep='\n')
-    else:
+    if not models:
         print(NO_LLM)
         sys.exit()
+
+    model_request = 'Выберите языковую модель для анализа кода:'
+    selected_models = get_user_choice(models, model_request)
+    print(f'Выбрана модель: {selected_models}')
+
+    role_request = 'Выберите роль ИИ для анализа кода:'
+    roles = [role for role in ROLES]
+    selected_role = get_user_choice(roles, role_request)
+    print(f'Выбрана роль: {selected_role}')
 
 
 if __name__ == '__main__':
