@@ -16,6 +16,7 @@ import json
 import subprocess
 import sys
 import time
+from pathlib import Path
 from urllib import request
 
 CURRENT_PLATFORM = sys.platform
@@ -116,13 +117,38 @@ def generate_analysis(model: str, system_prompt: str, content: str) -> str:
 
 # ----- БЛОК РАБОТЫ С ФАЙЛАМИ И КОНТЕКСТОМ -----
 
-def validate_code_file_path(path: str) -> bool:
+def validate_code_file_path(path: str) -> Path:
 
     """Проверяет наличие и доступность файла по указанному пути.
 
     Принимает: путь к файлу с кодом.
-    Возвращает: True или False.
+    Возвращает: путь к файлу в виде объекта pathlib.Path.
     """
+    if not path or not isinstance(path, str):
+        raise ValueError('путь должен быть непустой строкой.')
+
+    path_obj = Path(path)
+    if not path_obj.exists():
+        raise FileNotFoundError(f'"{path}" - такой путь не существет.')
+
+    if path_obj.is_dir():
+        raise IsADirectoryError(
+            f'"{path}" - это директория.'
+        )
+    if not path_obj.is_file():
+        raise ValueError(
+            f'"{path}" - это не файл.'
+        )
+
+    try:
+        with path_obj.open('r', encoding='utf-8'):
+            pass
+    except PermissionError:
+        raise PermissionError(f'нет доступа к файлу {path_obj}.')
+    except Exception as error:
+        raise Exception(f'при проверке файла: {error}') from error
+
+    return path_obj
 
 
 def get_code_file_content(path: str) -> str:
@@ -207,6 +233,18 @@ def get_user_choice(options: list[str], question: str) -> str:
             print(f'Неверный ввод: {error}')
 
 
+def get_user_response(question: str) -> str:
+    """Запрашивает ввод пользователя.
+
+    Принимает:
+        question: текст вопроса для пользователя.
+    Возвращает: ответ пользователя.
+    """
+    print(f'\n{question}')
+
+    return input('> ').strip()
+
+
 # ----- БЛОК ОСНОВНОГО ЦИКЛА -----
 
 def run_analysis_pipeline() -> None:
@@ -242,14 +280,45 @@ def run_analysis_pipeline() -> None:
         print(NO_LLM)
         sys.exit()
 
-    model_request = 'Выберите языковую модель для анализа кода:'
-    selected_models = get_user_choice(models, model_request)
-    print(f'Выбрана модель: {selected_models}')
+    if len(models) > 1:
+        model_request = 'Выберите языковую модель для анализа кода:'
+        selected_models = get_user_choice(models, model_request)
+        print(f'Выбрана модель: {selected_models}')
+    else:
+        selected_models = models[0]
+        print(f'Выбрана единственная модель: {selected_models}')
+
+    roles = [role for role in ROLES]
 
     role_request = 'Выберите роль ИИ для анализа кода:'
-    roles = [role for role in ROLES]
     selected_role = get_user_choice(roles, role_request)
     print(f'Выбрана роль: {selected_role}')
+
+    path_request = 'Введите путь к файлу с кодом:'
+
+    while True:
+        user_path = get_user_response(path_request)
+        try:
+            file_path = validate_code_file_path(user_path)
+            print(f'Путь к файлу "{user_path}" верный.')
+            break
+        except FileNotFoundError as error:
+            print(f'Ошибка поиска: {error}')
+            continue
+        except IsADirectoryError as error:
+            print(f'Ошибка пути: {error}')
+            continue
+        except ValueError as error:
+            print(f'Ошибка данных: {error}')
+            continue
+        except PermissionError as error:
+            print(f'Ошибка доступа: {error}')
+            continue
+        except Exception as error:
+            print(f'ОШИБКА: {error}')
+            continue
+
+    print(f'Объект pathlib.Path: {file_path}', type(file_path), sep='\n')
 
 
 if __name__ == '__main__':
