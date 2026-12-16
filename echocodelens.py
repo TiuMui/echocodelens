@@ -313,6 +313,7 @@ def run_analysis_pipeline() -> None:
             continue
         except PermissionError as error:
             print(f'Ошибка доступа: {error}')
+            continue
         except Exception as error:
             print(f'ОШИБКА: {error}')
             continue
