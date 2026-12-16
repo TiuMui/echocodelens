@@ -124,6 +124,8 @@ def validate_code_file_path(path: str) -> Path:
     Принимает: путь к файлу с кодом.
     Возвращает: путь к файлу в виде объекта pathlib.Path.
     """
+    if not path or not isinstance(path, str):
+        raise ValueError('путь должен быть непустой строкой.')
 
     path_obj = Path(path)
     if not path_obj.exists():
@@ -141,8 +143,8 @@ def validate_code_file_path(path: str) -> Path:
     try:
         with path_obj.open('r', encoding='utf-8'):
             pass
-    except PermissionError('Нет доступа к файлу.'):
-        raise
+    except PermissionError:
+        raise PermissionError(f'нет доступа к файлу {path_obj}.')
     except Exception as error:
         raise Exception(f'при проверке файла: {error}') from error
 
@@ -309,11 +311,13 @@ def run_analysis_pipeline() -> None:
         except ValueError as error:
             print(f'Ошибка данных: {error}')
             continue
+        except PermissionError as error:
+            print(f'Ошибка доступа: {error}')
         except Exception as error:
             print(f'ОШИБКА: {error}')
             continue
 
-    print(f'Объект pahlib.Path: {file_path}', type(file_path), sep='\n')
+    print(f'Объект pathlib.Path: {file_path}', type(file_path), sep='\n')
 
 
 if __name__ == '__main__':
