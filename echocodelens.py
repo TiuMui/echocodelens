@@ -117,51 +117,51 @@ def generate_analysis(model: str, system_prompt: str, content: str) -> str:
 
 # ----- БЛОК РАБОТЫ С ФАЙЛАМИ И КОНТЕКСТОМ -----
 
-def validate_code_file_path(path: str) -> Path:
+def validate_code_file_path(user_path: str) -> Path:
 
     """Проверяет наличие и доступность файла по указанному пути.
 
     Принимает: путь к файлу с кодом.
     Возвращает: путь к файлу в виде объекта pathlib.Path.
     """
-    if not path or not isinstance(path, str):
+    if not user_path or not isinstance(user_path, str):
         raise ValueError('путь должен быть непустой строкой.')
 
-    path_obj = Path(path)
-    if not path_obj.exists():
-        raise FileNotFoundError(f'"{path}" - такой путь не существет.')
+    code_path_obj = Path(user_path).resolve()
+    if not code_path_obj.exists():
+        raise FileNotFoundError(f'"{user_path}" - такой путь не существет.')
 
-    if path_obj.is_dir():
+    if code_path_obj.is_dir():
         raise IsADirectoryError(
-            f'"{path}" - это директория.'
+            f'"{user_path}" - это директория.'
         )
-    if not path_obj.is_file():
+    if not code_path_obj.is_file():
         raise ValueError(
-            f'"{path}" - это не файл.'
+            f'"{user_path}" - это не файл.'
         )
 
     try:
-        with path_obj.open('r', encoding='utf-8'):
+        with code_path_obj.open('r', encoding='utf-8'):
             pass
     except PermissionError:
-        raise PermissionError(f'нет доступа к файлу {path_obj}.')
+        raise PermissionError(f'нет доступа к файлу {code_path_obj}.')
     except Exception as error:
         raise Exception(f'при проверке файла: {error}') from error
 
-    return path_obj
+    return code_path_obj
 
 
-def get_code_file_content(path: str) -> str:
+def get_code_file_content(path: Path) -> str:
 
     """Читает содержимое файла из переданного пути.
 
     Принимает:
-        path: путь к файлу с кодом.
+        path: путь к файлу с кодом в виде объекта pathlib.Path.
     Возвращает: содержимое файла в виде строки.
     """
 
 
-def find_previous_analysis(path: str) -> list[str]:
+def find_previous_analysis(dir_path: Path) -> list[Path]:
 
     """Ищет файлы предыдущих результатов проверки кода.
 
@@ -169,24 +169,25 @@ def find_previous_analysis(path: str) -> list[str]:
     файлу с проверяемым кодом (по паттерну их именования), содержащих
     результаты прошлых проверок этого кода.
     Принимает:
-        path: путь к файлу с кодом.
-    Возвращает: список путей к найденным файлам истории.
+        dir_path: путь к лиректории с файлом кода в виде объекта pathlib.Path.
+    Возвращает: список путей в виде объекта pathlib.Path к найденным
+        файлам истории.
     """
 
 
-def get_next_review_index(path: str) -> int:
+def get_next_review_index(dir_path: Path) -> int:
 
     """Определяет порядковый номер текущей проверки кода (ревью).
 
     Анализирует существующие файлы .md с результатами прошлых проверок кода
     в директории и вычисляет порядковый номер (N) для текущего ревью.
     Принимает:
-            path: путь к файлу с кодом.
+        dir_path: путь к лиректории с файлом кода в виде объекта pathlib.Path.
     Возвращает: порядковый номер текущей проверки кода (начиная с 1).
     """
 
 
-def save_analysis_to_file(path: str, analysis: str) -> str:
+def save_analysis_to_file(dir_path: Path, analysis: str) -> Path:
 
     """Сохраняет результат проверки кода в файл.
 
@@ -194,9 +195,10 @@ def save_analysis_to_file(path: str, analysis: str) -> str:
     DDMMYYYY_HHMMSS_N_ИмяФайлаСКодом.md и сохраняет содержимое ответа
     нейронной сети в этот файл в заданной директории.
     Принимает:
-        path: путь к файлу с кодом;
+        dir_path: путь к лиректории с файлом кода в виде объекта pathlib.Path;
         analysis: текст анализа от нейросети.
-    Возвращает: путь к файлу с результатом проверки кода.
+    Возвращает: путь к файлу с результатом проверки кода
+        в виде объекта pathlib.Path.
     """
 
 
@@ -294,13 +296,13 @@ def run_analysis_pipeline() -> None:
     selected_role = get_user_choice(roles, role_request)
     print(f'Выбрана роль: {selected_role}')
 
-    path_request = 'Введите путь к файлу с кодом:'
+    code_path_request = 'Введите путь к файлу с кодом:'
 
     while True:
-        user_path = get_user_response(path_request)
+        code_user_path = get_user_response(code_path_request)
         try:
-            file_path = validate_code_file_path(user_path)
-            print(f'Путь к файлу "{user_path}" верный.')
+            code_path = validate_code_file_path(code_user_path)
+            print(f'Путь к файлу "{code_path}" верный.')
             break
         except FileNotFoundError as error:
             print(f'Ошибка поиска: {error}')
@@ -318,7 +320,7 @@ def run_analysis_pipeline() -> None:
             print(f'ОШИБКА: {error}')
             continue
 
-    print(f'Объект pathlib.Path: {file_path}', type(file_path), sep='\n')
+    print(f'Объект pathlib.Path: {code_path}', type(code_path), sep='\n')
 
 
 if __name__ == '__main__':
