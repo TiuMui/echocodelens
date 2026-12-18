@@ -125,19 +125,19 @@ def validate_code_file_path(user_path: str) -> Path:
     Возвращает: путь к файлу в виде объекта pathlib.Path.
     """
     if not user_path or not isinstance(user_path, str):
-        raise ValueError('путь должен быть непустой строкой.')
+        raise ValueError('путь должен быть непустой строкой')
 
     code_path_obj = Path(user_path).resolve()
     if not code_path_obj.exists():
-        raise FileNotFoundError(f'"{user_path}" - такой путь не существет.')
+        raise FileNotFoundError(f'"{user_path}" - такой путь не существет')
 
     if code_path_obj.is_dir():
         raise IsADirectoryError(
-            f'"{user_path}" - это директория.'
+            f'"{user_path}" - это директория'
         )
     if not code_path_obj.is_file():
         raise ValueError(
-            f'"{user_path}" - это не файл.'
+            f'"{user_path}" - это не файл'
         )
 
     try:
@@ -145,7 +145,7 @@ def validate_code_file_path(user_path: str) -> Path:
             pass
         return code_path_obj
     except PermissionError:
-        raise PermissionError(f'нет доступа к файлу {code_path_obj}.')
+        raise PermissionError(f'нет доступа к файлу {code_path_obj}')
     except Exception as error:
         raise Exception(f'при проверке файла: {error}') from error
 
@@ -156,24 +156,36 @@ def get_valid_code_file_path() -> Path:
     Возвращает: путь к файлу в виде объекта pathlib.Path.
     """
 
+    code_user_path = get_user_response('Введите путь к файлу с кодом:')
+    message = 'Повторите ввод:'
     while True:
-        code_user_path = get_user_response('Введите путь к файлу с кодом:')
         try:
             return validate_code_file_path(code_user_path)
+
         except FileNotFoundError as error:
-            print(f'Ошибка поиска: {error}')
+            code_user_path = get_user_response(
+                f'Ошибка поиска: {error}. {message}'
+            )
             continue
         except IsADirectoryError as error:
-            print(f'Ошибка пути: {error}')
+            code_user_path = get_user_response(
+                f'Ошибка пути: {error}. {message}'
+            )
             continue
         except ValueError as error:
-            print(f'Ошибка данных: {error}')
+            code_user_path = get_user_response(
+                f'Ошибка данных: {error}. {message}'
+            )
             continue
         except PermissionError as error:
-            print(f'Ошибка доступа: {error}')
+            code_user_path = get_user_response(
+                f'Ошибка доступа: {error}. {message}'
+            )
             continue
         except Exception as error:
-            print(f'ОШИБКА: {error}')
+            code_user_path = get_user_response(
+                f'ОШИБКА: {error}. {message}'
+            )
             continue
 
 
