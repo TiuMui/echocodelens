@@ -61,7 +61,6 @@ def start_ollama_server() -> None:
     """
 
     out_null = subprocess.DEVNULL
-
     try:
         if CURRENT_PLATFORM == 'win32':
             subprocess.Popen(
@@ -124,6 +123,7 @@ def validate_code_file_path(user_path: str) -> Path:
     Принимает: путь к файлу с кодом.
     Возвращает: путь к файлу в виде объекта pathlib.Path.
     """
+
     if not user_path or not isinstance(user_path, str):
         raise ValueError('путь должен быть непустой строкой')
 
@@ -148,45 +148,6 @@ def validate_code_file_path(user_path: str) -> Path:
         raise PermissionError(f'нет доступа к файлу {code_path_obj}')
     except Exception as error:
         raise Exception(f'при проверке файла: {error}') from error
-
-
-def get_valid_code_file_path() -> Path:
-    """Получает и возвращает валидный путь к файлу с кодом.
-
-    Возвращает: путь к файлу в виде объекта pathlib.Path.
-    """
-
-    code_user_path = get_user_response('Введите путь к файлу с кодом:')
-    message = 'Повторите ввод:'
-    while True:
-        try:
-            return validate_code_file_path(code_user_path)
-
-        except FileNotFoundError as error:
-            code_user_path = get_user_response(
-                f'Ошибка поиска: {error}. {message}'
-            )
-            continue
-        except IsADirectoryError as error:
-            code_user_path = get_user_response(
-                f'Ошибка пути: {error}. {message}'
-            )
-            continue
-        except ValueError as error:
-            code_user_path = get_user_response(
-                f'Ошибка данных: {error}. {message}'
-            )
-            continue
-        except PermissionError as error:
-            code_user_path = get_user_response(
-                f'Ошибка доступа: {error}. {message}'
-            )
-            continue
-        except Exception as error:
-            code_user_path = get_user_response(
-                f'ОШИБКА: {error}. {message}'
-            )
-            continue
 
 
 def get_code_file_content(path: Path) -> str:
@@ -242,7 +203,6 @@ def save_analysis_to_file(dir_path: Path, analysis: str) -> Path:
 
 # ----- БЛОК ИНТЕРФЕЙСА (CLI) -----
 
-
 def get_user_choice(options: list[str], question: str) -> str:
 
     """Выводит список опций и запрашивает ввод пользователя.
@@ -253,6 +213,7 @@ def get_user_choice(options: list[str], question: str) -> str:
         question: текст вопроса для пользователя.
     Возвращает: выбранный пользователем вариант.
     """
+
     options_indices = [str(i) for i in range(1, len(options) + 1)]
 
     print(f'\n{question}')
@@ -280,9 +241,48 @@ def get_user_response(question: str) -> str:
         question: текст вопроса для пользователя.
     Возвращает: ответ пользователя.
     """
-    print(f'\n{question}')
 
+    print(f'\n{question}')
     return input('> ').strip()
+
+
+def get_valid_code_file_path() -> Path:
+    """Получает и возвращает валидный путь к файлу с кодом.
+
+    Возвращает: путь к файлу в виде объекта pathlib.Path.
+    """
+
+    code_user_path = get_user_response('Введите путь к файлу с кодом:')
+    message = 'Повторите ввод:'
+    while True:
+        try:
+            return validate_code_file_path(code_user_path)
+
+        except FileNotFoundError as error:
+            code_user_path = get_user_response(
+                f'Ошибка поиска: {error}. {message}'
+            )
+            continue
+        except IsADirectoryError as error:
+            code_user_path = get_user_response(
+                f'Ошибка пути: {error}. {message}'
+            )
+            continue
+        except ValueError as error:
+            code_user_path = get_user_response(
+                f'Ошибка данных: {error}. {message}'
+            )
+            continue
+        except PermissionError as error:
+            code_user_path = get_user_response(
+                f'Ошибка доступа: {error}. {message}'
+            )
+            continue
+        except Exception as error:
+            code_user_path = get_user_response(
+                f'ОШИБКА: {error}. {message}'
+            )
+            continue
 
 
 # ----- БЛОК ОСНОВНОГО ЦИКЛА -----
