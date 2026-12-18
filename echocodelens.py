@@ -24,7 +24,7 @@ PAUSE = 3
 
 ROLES = {
     'Ревьюер': 'System prompt for reviewer',
-    'Программист': 'System prompt for programmer',
+    # 'Программист': 'System prompt for programmer',
 }
 
 OLLAMA_BASE_URL = 'http://localhost:11434/api'
@@ -143,12 +143,38 @@ def validate_code_file_path(user_path: str) -> Path:
     try:
         with code_path_obj.open('r', encoding='utf-8'):
             pass
+        return code_path_obj
     except PermissionError:
         raise PermissionError(f'нет доступа к файлу {code_path_obj}.')
     except Exception as error:
         raise Exception(f'при проверке файла: {error}') from error
 
-    return code_path_obj
+
+def get_valid_code_file_path() -> Path:
+    """Получает и возвращает валидный путь к файлу с кодом.
+
+    Возвращает: путь к файлу в виде объекта pathlib.Path.
+    """
+
+    while True:
+        code_user_path = get_user_response('Введите путь к файлу с кодом:')
+        try:
+            return validate_code_file_path(code_user_path)
+        except FileNotFoundError as error:
+            print(f'Ошибка поиска: {error}')
+            continue
+        except IsADirectoryError as error:
+            print(f'Ошибка пути: {error}')
+            continue
+        except ValueError as error:
+            print(f'Ошибка данных: {error}')
+            continue
+        except PermissionError as error:
+            print(f'Ошибка доступа: {error}')
+            continue
+        except Exception as error:
+            print(f'ОШИБКА: {error}')
+            continue
 
 
 def get_code_file_content(path: Path) -> str:
@@ -264,63 +290,49 @@ def run_analysis_pipeline() -> None:
     Дополнительно: вывод промежуточных сообщений пользователю.
     """
 
+    # ----- ПРОВЕРКА СТАТУСА ЛОКАЛЬНОГО СЕРВЕРА OLLAMA -----
     print('Проверка статуса сервера Ollama...')
     if not check_ollama_server():
         print('Сервер Ollama не запущен. Запуск в фоновом режиме...')
         start_ollama_server()
         time.sleep(PAUSE)
-
     if check_ollama_server():
         print('Сервер Ollama активен.')
     else:
         print('Сервер Ollama не может быть запущен.')
         sys.exit()
 
+    # ----- ВЫБОР НЕОБХОДИМОЙ ЯЗЫКОВОЙ МОДЕЛИ -----
     print('Загрузка списка языковых моделей...')
     models = fetch_available_models()
     if not models:
         print(NO_LLM)
         sys.exit()
-
     if len(models) > 1:
         model_request = 'Выберите языковую модель для анализа кода:'
         selected_models = get_user_choice(models, model_request)
         print(f'Выбрана модель: {selected_models}')
     else:
         selected_models = models[0]
-        print(f'Выбрана единственная модель: {selected_models}')
+        print(f'Будет использована модель: {selected_models}')
 
+    # ----- ВЫБОР РОЛИ ИИ В АНАЛИЗЕ КОДА -----
     roles = [role for role in ROLES]
+    if len(roles) > 1:
+        role_request = 'Выберите роль ИИ для анализа кода:'
+        selected_role = get_user_choice(roles, role_request)
+        print(f'Выбрана роль: {selected_role}')
+    else:
+        selected_role = roles[0]
+        print(f'Роль ИИ: {selected_role}')
 
-    role_request = 'Выберите роль ИИ для анализа кода:'
-    selected_role = get_user_choice(roles, role_request)
-    print(f'Выбрана роль: {selected_role}')
+    # ----- ЗАПРОС И ВАЛИДАЦИЯ ПУТИ К ФАЙЛУ С КОДОМ -----
+    code_path = get_valid_code_file_path()
+    print(f'Файл "{code_path.name}" будет проанализирован...')
 
-    code_path_request = 'Введите путь к файлу с кодом:'
-
-    while True:
-        code_user_path = get_user_response(code_path_request)
-        try:
-            code_path = validate_code_file_path(code_user_path)
-            print(f'Путь к файлу "{code_path}" верный.')
-            break
-        except FileNotFoundError as error:
-            print(f'Ошибка поиска: {error}')
-            continue
-        except IsADirectoryError as error:
-            print(f'Ошибка пути: {error}')
-            continue
-        except ValueError as error:
-            print(f'Ошибка данных: {error}')
-            continue
-        except PermissionError as error:
-            print(f'Ошибка доступа: {error}')
-            continue
-        except Exception as error:
-            print(f'ОШИБКА: {error}')
-            continue
-
-    print(f'Объект pathlib.Path: {code_path}', type(code_path), sep='\n')
+    # ----- ВРЕМЕННЫЕ ПРОВЕРКИ -----
+    # print(models)
+    # print(f'Объект pathlib.Path: {code_path}', type(code_path), sep='\n')
 
 
 if __name__ == '__main__':
