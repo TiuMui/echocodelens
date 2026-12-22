@@ -159,6 +159,21 @@ def get_code_file_content(path: Path) -> str:
     Возвращает: содержимое файла в виде строки.
     """
 
+    try:
+        with path.open('r', encoding='utf-8') as file:
+            content = file.read()
+        if not content.strip():
+            raise ValueError('Файл пуст, анализировать нечего.')
+        return content
+    except UnicodeDecodeError as error:
+        raise ValueError(
+            f'Ошибка кодировки: файл не может быть прочитан как UTF-8. {error}'
+        )
+    except Exception as error:
+        raise Exception(
+            f'Не удалось прочитать содержимое файла: {error}'
+        ) from error
+
 
 def find_previous_analysis(dir_path: Path) -> list[Path]:
 
@@ -341,6 +356,9 @@ def run_analysis_pipeline() -> None:
     # ----- ЗАПРОС И ВАЛИДАЦИЯ ПУТИ К ФАЙЛУ С КОДОМ -----
     code_path = get_valid_code_file_path()
     print(f'Файл "{code_path.name}" будет проанализирован...')
+
+    # ----- ЧТЕНИЕ ФАЙЛА С КОДОМ ДЛЯ ПРОВЕРКИ -----
+
 
     # ----- ВРЕМЕННЫЕ ПРОВЕРКИ -----
     # print(models)
