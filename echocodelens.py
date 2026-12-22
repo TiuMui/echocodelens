@@ -129,7 +129,7 @@ def validate_code_file_path(user_path: str) -> Path:
 
     code_path_obj = Path(user_path).resolve()
     if not code_path_obj.exists():
-        raise FileNotFoundError(f'"{user_path}" - такой путь не существет')
+        raise FileNotFoundError(f'"{user_path}" - такой путь не существует')
 
     if code_path_obj.is_dir():
         raise IsADirectoryError(
@@ -163,16 +163,12 @@ def get_code_file_content(path: Path) -> str:
         with path.open('r', encoding='utf-8') as file:
             content = file.read()
         if not content.strip():
-            raise ValueError('Файл пуст, анализировать нечего.')
+            raise ValueError('файл пустой.')
         return content
-    except UnicodeDecodeError as error:
-        raise ValueError(
-            f'Ошибка кодировки: файл не может быть прочитан как UTF-8. {error}'
-        )
+    except UnicodeDecodeError:
+        raise ValueError('файл не может быть прочитан как UTF-8.')
     except Exception as error:
-        raise Exception(
-            f'Не удалось прочитать содержимое файла: {error}'
-        ) from error
+        raise Exception(f'при чтении файла: {error}') from error
 
 
 def find_previous_analysis(dir_path: Path) -> list[Path]:
@@ -261,6 +257,9 @@ def get_user_response(question: str) -> str:
     return input('> ').strip()
 
 
+# Переименовать функцию и изменить логику, чтобы она возвращала
+# содержимое файла, отработав исключения validate_code_file_path
+# и get_code_file_content:
 def get_valid_code_file_path() -> Path:
     """Получает и возвращает валидный путь к файлу с кодом.
 
@@ -353,12 +352,9 @@ def run_analysis_pipeline() -> None:
         selected_role = roles[0]
         print(f'Роль ИИ: {selected_role}')
 
-    # ----- ЗАПРОС И ВАЛИДАЦИЯ ПУТИ К ФАЙЛУ С КОДОМ -----
-    code_path = get_valid_code_file_path()
+    # ----- РАБОТА С ФАЙЛОМ С КОДОМ -----
+    code_path = get_valid_code_file_path()  # Изменить логику (см. выше)
     print(f'Файл "{code_path.name}" будет проанализирован...')
-
-    # ----- ЧТЕНИЕ ФАЙЛА С КОДОМ ДЛЯ ПРОВЕРКИ -----
-
 
     # ----- ВРЕМЕННЫЕ ПРОВЕРКИ -----
     # print(models)
