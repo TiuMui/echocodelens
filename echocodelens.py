@@ -163,12 +163,12 @@ def get_file_content(path: Path) -> str:
         with path.open('r', encoding='utf-8') as file:
             content = file.read()
         if not content.strip():
-            raise ValueError
+            raise ValueError('файл пустой')
         return content
-    except ValueError:
-        raise ValueError('файл пустой')
+    except ValueError as error:
+        raise error
     except UnicodeDecodeError:
-        raise ValueError('файл не читается как UTF-8.')
+        raise UnicodeDecodeError('файл не читается как UTF-8.')
     except Exception as error:
         raise Exception(f'при чтении файла: {error}') from error
 
