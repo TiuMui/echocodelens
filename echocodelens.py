@@ -277,9 +277,9 @@ def get_valid_code_file_path_and_content() -> tuple[Path, str]:
             code_valid_path = validate_code_file_path(code_user_path)
             code_valid_content = get_file_content(code_valid_path)
             return code_valid_path, code_valid_content
-        except ValueError as error:
+        except UnicodeDecodeError as error:
             code_user_path = get_user_response(
-                f'Ошибка данных: {error}. {message}'
+                f'Ошибка кодировки: {error}. {message}'
             )
             continue
         except FileNotFoundError as error:
@@ -297,9 +297,9 @@ def get_valid_code_file_path_and_content() -> tuple[Path, str]:
                 f'Ошибка доступа: {error}. {message}'
             )
             continue
-        except UnicodeDecodeError as error:
+        except ValueError as error:
             code_user_path = get_user_response(
-                f'Ошибка кодировки: {error}. {message}'
+                f'Ошибка данных: {error}. {message}'
             )
             continue
         except Exception as error:
