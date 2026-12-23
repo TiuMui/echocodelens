@@ -129,7 +129,7 @@ def validate_code_file_path(user_path: str) -> Path:
 
     code_path_obj = Path(user_path).resolve()
     if not code_path_obj.exists():
-        raise FileNotFoundError(f'"{user_path}" - такой путь не существет')
+        raise FileNotFoundError(f'"{user_path}" - такой путь не существует')
 
     if code_path_obj.is_dir():
         raise IsADirectoryError(
@@ -150,14 +150,27 @@ def validate_code_file_path(user_path: str) -> Path:
         raise Exception(f'при проверке файла: {error}') from error
 
 
-def get_code_file_content(path: Path) -> str:
+def get_file_content(path: Path) -> str:
 
     """Читает содержимое файла из переданного пути.
 
     Принимает:
-        path: путь к файлу с кодом в виде объекта pathlib.Path.
+        path: путь к файлу в виде объекта pathlib.Path.
     Возвращает: содержимое файла в виде строки.
     """
+
+    try:
+        with path.open('r', encoding='utf-8') as file:
+            content = file.read()
+        if not content.strip():
+            raise ValueError('файл пустой')
+        return content
+    except ValueError as error:
+        raise error
+    except UnicodeDecodeError:
+        raise UnicodeDecodeError('файл не читается как UTF-8.')
+    except Exception as error:
+        raise Exception(f'при чтении файла: {error}') from error
 
 
 def find_previous_analysis(dir_path: Path) -> list[Path]:
@@ -246,18 +259,29 @@ def get_user_response(question: str) -> str:
     return input('> ').strip()
 
 
-def get_valid_code_file_path() -> Path:
-    """Получает и возвращает валидный путь к файлу с кодом.
+def get_valid_code_file_path_and_content() -> tuple[Path, str]:
+    """Получает валидное содержимое файла с кодом.
 
-    Возвращает: путь к файлу в виде объекта pathlib.Path.
+    С помощью вспомогательных функций:
+        - запрашивает у пользователя путь к файлу с кодом;
+        - валидирует путь к файлу с кодом;
+        - получает и валидирует содержимое файла.
+    Работает в цикле, пока не получит валидный результат.
+    Возвращает: кортеж с валидными путем к файлу с кодом и его содержимым.
     """
 
     code_user_path = get_user_response('Введите путь к файлу с кодом:')
-    message = 'Повторите ввод:'
+    message = '\nПовторите ввод пути:'
     while True:
         try:
-            return validate_code_file_path(code_user_path)
-
+            code_valid_path = validate_code_file_path(code_user_path)
+            code_valid_content = get_file_content(code_valid_path)
+            return code_valid_path, code_valid_content
+        except UnicodeDecodeError as error:
+            code_user_path = get_user_response(
+                f'Ошибка кодировки: {error}. {message}'
+            )
+            continue
         except FileNotFoundError as error:
             code_user_path = get_user_response(
                 f'Ошибка поиска: {error}. {message}'
@@ -268,19 +292,19 @@ def get_valid_code_file_path() -> Path:
                 f'Ошибка пути: {error}. {message}'
             )
             continue
-        except ValueError as error:
-            code_user_path = get_user_response(
-                f'Ошибка данных: {error}. {message}'
-            )
-            continue
         except PermissionError as error:
             code_user_path = get_user_response(
                 f'Ошибка доступа: {error}. {message}'
             )
             continue
+        except ValueError as error:
+            code_user_path = get_user_response(
+                f'Ошибка данных: {error}. {message}'
+            )
+            continue
         except Exception as error:
             code_user_path = get_user_response(
-                f'ОШИБКА: {error}. {message}'
+                f'ОШИБКА {error}. {message}'
             )
             continue
 
@@ -338,13 +362,14 @@ def run_analysis_pipeline() -> None:
         selected_role = roles[0]
         print(f'Роль ИИ: {selected_role}')
 
-    # ----- ЗАПРОС И ВАЛИДАЦИЯ ПУТИ К ФАЙЛУ С КОДОМ -----
-    code_path = get_valid_code_file_path()
+    # ----- РАБОТА С ФАЙЛОМ С КОДОМ -----
+    code_path, code_content = get_valid_code_file_path_and_content()
     print(f'Файл "{code_path.name}" будет проанализирован...')
 
     # ----- ВРЕМЕННЫЕ ПРОВЕРКИ -----
-    # print(models)
-    # print(f'Объект pathlib.Path: {code_path}', type(code_path), sep='\n')
+    print(models)
+    print(f'Объект pathlib.Path: {code_path}', type(code_path), sep='\n')
+    print(code_content)
 
 
 if __name__ == '__main__':
